@@ -1,0 +1,13 @@
+{
+  "appId": "br.com.vinicius.listadecompras",
+  "appName": "Lista de Compras",
+  "webDir": "www",
+  "backgroundColor": "#0b1020",
+  "plugins": {
+    "StatusBar": {
+      "overlaysWebView": false,
+      "style": "DARK",
+      "backgroundColor": "#0b1020"
+    }
+  }
+}

@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Lista de Compras</title>
+<style>
+  :root{
+    --glass: rgba(255,255,255,.08);
+    --glass-strong: rgba(255,255,255,.14);
+    --border: rgba(255,255,255,.18);
+    --text: #f3f5ff;
+    --muted: rgba(243,245,255,.62);
+    --ok: #34d399;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --accent: #7dd3fc;
+    --accent2: #c084fc;
+    --radius: 18px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;min-height:100%}
+  body{
+    font-family: system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    color:var(--text);
+    background:#0b1020;
+    overflow-x:hidden;
+    padding-bottom: 150px;
+  }
+  /* blobs animados de fundo */
+  .bg{position:fixed;inset:0;z-index:-1;overflow:hidden}
+  .blob{position:absolute;border-radius:50%;filter:blur(70px);opacity:.55;animation:float 18s ease-in-out infinite}
+  .b1{width:380px;height:380px;background:#4f46e5;top:-80px;left:-100px}
+  .b2{width:320px;height:320px;background:#06b6d4;top:35%;right:-120px;animation-delay:-6s}
+  .b3{width:300px;height:300px;background:#a21caf;bottom:-60px;left:15%;animation-delay:-12s}
+  @keyframes float{
+    0%,100%{transform:translate(0,0) scale(1)}
+    33%{transform:translate(40px,-30px) scale(1.08)}
+    66%{transform:translate(-30px,40px) scale(.95)}
+  }
+
+  .wrap{max-width:720px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) 14px 18px}
+  .glass{
+    background:var(--glass);
+    border:1px solid var(--border);
+    border-radius:var(--radius);
+    backdrop-filter: blur(18px) saturate(140%);
+    -webkit-backdrop-filter: blur(18px) saturate(140%);
+    box-shadow: 0 10px 30px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12);
+  }
+
+  header{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 2px 16px}
+  h1{font-size:1.45rem;margin:0;letter-spacing:.2px}
+  h1 span{background:linear-gradient(90deg,var(--accent),var(--accent2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .count{font-size:.85rem;color:var(--muted)}
+
+  /* painel de saldo */
+  .panel{padding:16px;margin-bottom:14px}
+  .row{display:flex;gap:10px;align-items:center}
+  .label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:6px}
+  .money{
+    display:flex;align-items:center;gap:6px;
+    background:var(--glass-strong);border:1px solid var(--border);
+    border-radius:12px;padding:0 12px;height:48px;flex:1
+  }
+  .money b{color:var(--muted);font-weight:600}
+  .money input{flex:1;min-width:0}
+  input{
+    background:transparent;border:none;outline:none;color:var(--text);
+    font:inherit;font-size:1rem
+  }
+  input::placeholder{color:rgba(243,245,255,.38)}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+  .stat{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:10px}
+  .stat small{display:block;font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.6px}
+  .stat strong{display:block;font-size:1.02rem;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bar{height:9px;border-radius:9px;background:rgba(255,255,255,.1);margin-top:14px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;border-radius:9px;background:linear-gradient(90deg,var(--ok),var(--accent));transition:width .5s ease, background .3s}
+  .bar.warn i{background:linear-gradient(90deg,var(--warn),#fb923c)}
+  .bar.bad i{background:linear-gradient(90deg,var(--bad),#ef4444)}
+  .hint{font-size:.8rem;color:var(--muted);margin-top:8px;min-height:1em}
+  .hint.bad{color:var(--bad);font-weight:600}
+  .hint.warn{color:var(--warn)}
+
+  /* adicionar item */
+  .add{padding:12px;margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap}
+  .add input,.add select{
+    background:var(--glass-strong);border:1px solid var(--border);border-radius:12px;
+    height:46px;padding:0 12px;color:var(--text);font:inherit
+  }
+  .add input{flex:1 1 180px}
+  .add select{flex:0 1 150px}
+  .add select option{background:#1a1f35;color:var(--text)}
+  button{
+    font:inherit;cursor:pointer;border:1px solid var(--border);color:var(--text);
+    background:linear-gradient(135deg,rgba(125,211,252,.35),rgba(192,132,252,.35));
+    border-radius:12px;height:46px;padding:0 16px;font-weight:600;
+    transition:transform .12s, filter .2s
+  }
+  button:active{transform:scale(.96)}
+  button.ghost{background:var(--glass);font-weight:500;font-size:.88rem;height:40px}
+
+  /* categorias e itens */
+  .cat{margin-bottom:14px;padding:6px 6px 8px}
+  .cat h2{
+    font-size:.8rem;text-transform:uppercase;letter-spacing:1px;color:var(--muted);
+    margin:8px 10px 6px;display:flex;justify-content:space-between
+  }
+  .item{
+    display:grid;grid-template-columns:34px 1fr auto;align-items:center;gap:8px;
+    padding:9px 8px;border-radius:12px;transition:background .25s, opacity .25s;
+    animation:pop .3s ease both
+  }
+  @keyframes pop{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .item + .item{border-top:1px solid rgba(255,255,255,.06)}
+  .item.done{background:rgba(52,211,153,.10)}
+  .item.done .name{text-decoration:line-through;color:var(--muted)}
+
+  .check{position:relative;width:30px;height:30px}
+  .check input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer;z-index:2}
+  .check span{
+    position:absolute;inset:0;border-radius:9px;border:2px solid rgba(255,255,255,.35);
+    background:rgba(255,255,255,.06);transition:all .2s
+  }
+  .check span::after{
+    content:"";position:absolute;left:9px;top:4px;width:7px;height:14px;
+    border:solid #0b1020;border-width:0 3px 3px 0;transform:rotate(45deg) scale(0);transition:transform .2s
+  }
+  .check input:checked + span{background:var(--ok);border-color:var(--ok);box-shadow:0 0 14px rgba(52,211,153,.6)}
+  .check input:checked + span::after{transform:rotate(45deg) scale(1)}
+
+  .name{font-size:.98rem;word-break:break-word;cursor:pointer}
+  .sub{font-size:.75rem;color:var(--muted);margin-top:2px}
+  .controls{display:flex;align-items:center;gap:6px}
+  .qty,.price{
+    background:var(--glass-strong);border:1px solid var(--border);border-radius:10px;
+    height:38px;padding:0 8px;font-size:.92rem
+  }
+  .qty{width:46px;text-align:center}
+  .price{width:84px;text-align:right}
+  .del{
+    width:32px;height:32px;padding:0;border-radius:9px;background:transparent;border:none;
+    color:var(--muted);font-size:1.1rem
+  }
+
+  /* rodapé fixo com total */
+  .footer{
+    position:fixed;left:50%;bottom:12px;transform:translateX(-50%);
+    width:min(720px, calc(100% - 20px));
+    padding:14px 18px;display:flex;justify-content:space-between;align-items:center;gap:10px;
+    background:rgba(15,20,40,.55);
+    padding-bottom:calc(14px + env(safe-area-inset-bottom));
+  }
+  .footer small{display:block;color:var(--muted);font-size:.72rem;text-transform:uppercase;letter-spacing:.8px}
+  .footer .total{font-size:1.55rem;font-weight:700}
+  .footer .left{text-align:right}
+  .footer .left strong{font-size:1.1rem}
+  .pos{color:var(--ok)} .neg{color:var(--bad)}
+  .bump{animation:bump .35s ease}
+  @keyframes bump{50%{transform:scale(1.08)}}
+
+  .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 20px}
+  .modal{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
+    background:rgba(5,8,20,.45);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:20px}
+  .modal.open{display:flex}
+  .modal .box{padding:20px;max-width:340px;width:100%;background:rgba(30,36,70,.6);animation:pop .25s ease both}
+  .modal p{margin:0 0 16px;line-height:1.4}
+  .modal .btns{display:flex;gap:8px;justify-content:flex-end}
+  .modal .btns button{height:44px;font-size:.95rem}
+  .modal .danger{background:linear-gradient(135deg,rgba(248,113,113,.55),rgba(239,68,68,.45))}
+  .tip{text-align:center;font-size:.78rem;color:var(--muted);margin-top:-8px;margin-bottom:12px}
+
+  /* ---- cabeçalho com sincronização ---- */
+  header{display:block}
+  .hrow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .hrow + .hrow{margin-top:8px}
+  h1{white-space:nowrap}
+  .hright{display:flex;align-items:center;gap:6px}
+  .pill{
+    display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border-radius:999px;
+    font-size:.78rem;font-weight:600;background:var(--glass);border:1px solid var(--border);
+    backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);cursor:pointer;color:var(--text);white-space:nowrap
+  }
+  .pill i{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+  .pill.ok i{background:var(--ok);box-shadow:0 0 8px var(--ok)}
+  .pill.busy i{background:var(--accent);animation:blink 1s infinite}
+  .pill.err i{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+  .pill.off i{background:var(--warn)}
+  @keyframes blink{50%{opacity:.25}}
+  .icon-btn{width:38px;height:38px;padding:0;border-radius:12px;font-size:1.05rem;background:var(--glass);font-weight:400}
+  .sub-title{font-size:.8rem;color:var(--muted);margin-top:2px}
+
+  /* ---- janelas (config / histórico) ---- */
+  .modal .box.wide{max-width:460px;max-height:84vh;overflow:auto}
+  .modal h3{margin:0 0 4px;font-size:1.1rem}
+  .modal .desc{font-size:.82rem;color:var(--muted);margin:0 0 14px;line-height:1.45}
+  .field{display:block;margin-bottom:12px}
+  .field span{display:block;font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}
+  .field input{
+    width:100%;height:44px;padding:0 12px;border-radius:12px;
+    background:var(--glass-strong);border:1px solid var(--border);font-size:.95rem
+  }
+  .msg{font-size:.85rem;min-height:1.2em;margin:4px 0 12px}
+  .msg.ok{color:var(--ok)} .msg.err{color:var(--bad)}
+  .btns.wrap{flex-wrap:wrap}
+  .btns.wrap button{flex:1 1 auto}
+  .hist-empty{color:var(--muted);font-size:.9rem;text-align:center;padding:18px 0}
+  .hist{border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.05);border-radius:14px;padding:12px;margin-bottom:10px}
+  .hist-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;cursor:pointer}
+  .hist-top b{font-size:1.05rem}
+  .hist-top small{color:var(--muted);font-size:.8rem}
+  .hist ul{list-style:none;margin:10px 0 0;padding:10px 0 0;border-top:1px solid rgba(255,255,255,.08);display:none}
+  .hist.open ul{display:block}
+  .hist li{display:flex;justify-content:space-between;font-size:.88rem;padding:3px 0;color:rgba(243,245,255,.85)}
+  .hist .hdel{margin-top:8px;height:34px;font-size:.8rem;display:none}
+  .hist.open .hdel{display:inline-block}
+  .finish{background:linear-gradient(135deg,rgba(52,211,153,.45),rgba(125,211,252,.35))}
+</style>
+</head>
+<body>
+<div class="bg"><div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div></div>
+
+<div class="wrap">
+  <header>
+    <div class="hrow">
+      <h1>🛒 <span>Lista de Compras</span></h1>
+      <div class="hright">
+        <button class="icon-btn" id="openHist" type="button" title="Histórico">🕘</button>
+        <button class="icon-btn" id="openCfg" type="button" title="Sincronização">⚙️</button>
+      </div>
+    </div>
+    <div class="hrow">
+      <div class="sub-title" id="count">0/0 itens</div>
+      <button class="pill" id="syncPill" type="button"><i></i><span>Só neste celular</span></button>
+    </div>
+  </header>
+
+  <section class="panel glass">
+    <div class="label">Saldo disponível</div>
+    <div class="row">
+      <label class="money"><b>R$</b><input id="budget" inputmode="decimal" placeholder="0,00" autocomplete="off"></label>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>No carrinho</small><strong id="sCart">R$ 0,00</strong></div>
+      <div class="stat"><small>Previsto (tudo)</small><strong id="sAll">R$ 0,00</strong></div>
+      <div class="stat"><small>Sobra</small><strong id="sLeft">—</strong></div>
+    </div>
+    <div class="bar" id="bar"><i></i></div>
+    <div class="hint" id="hint"></div>
+  </section>
+
+  <form class="add glass" id="addForm">
+    <input id="newName" placeholder="Adicionar item…" autocomplete="off">
+    <select id="newCat"></select>
+    <button type="submit">+ Adicionar</button>
+  </form>
+
+  <div class="tip">Digite o preço e a quantidade, depois marque o ✔. Só os itens marcados entram no total.</div>
+
+  <main id="list"></main>
+
+  <div class="actions">
+    <button class="finish" id="finish" type="button">✅ Finalizar compra</button>
+  </div>
+  <div class="actions">
+    <button class="ghost" id="uncheck" type="button">Desmarcar tudo</button>
+    <button class="ghost" id="clearPrices" type="button">Zerar preços</button>
+    <button class="ghost" id="reset" type="button">Restaurar lista inicial</button>
+  </div>
+</div>
+
+<!-- confirmação -->
+<div class="modal" id="modal"><div class="box glass"><p id="modalMsg"></p>
+  <div class="btns"><button class="ghost" id="mNo" type="button">Cancelar</button><button class="danger" id="mYes" type="button">Confirmar</button></div></div></div>
+
+<!-- configuração da sincronização -->
+<div class="modal" id="cfgModal"><div class="box glass wide">
+  <h3>☁️ Sincronizar com o GitHub</h3>
+  <p class="desc">A lista fica salva no arquivo <b>lista.json</b> do seu repositório, e os dois celulares leem e gravam no mesmo arquivo. Use o mesmo token nos dois aparelhos.</p>
+  <label class="field"><span>Seu nome (aparece no histórico)</span><input id="cfgName" placeholder="Ex.: Vinícius" autocomplete="off"></label>
+  <label class="field"><span>Token do GitHub</span><input id="cfgToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <label class="field"><span>Repositório</span><input id="cfgRepo" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  <div class="row">
+    <label class="field" style="flex:1"><span>Branch</span><input id="cfgBranch" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+    <label class="field" style="flex:1"><span>Arquivo</span><input id="cfgPath" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+  </div>
+  <div class="msg" id="cfgMsg"></div>
+  <div class="btns wrap">
+    <button class="ghost" id="cfgOff" type="button">Desconectar</button>
+    <button class="ghost" id="cfgClose" type="button">Fechar</button>
+    <button id="cfgSave" type="button">Salvar e conectar</button>
+  </div>
+</div></div>
+
+<!-- histórico de compras -->
+<div class="modal" id="histModal"><div class="box glass wide">
+  <h3>🕘 Histórico de compras</h3>
+  <p class="desc">Cada vez que vocês tocam em "Finalizar compra", os itens marcados e o total ficam guardados aqui, e aparecem nos dois celulares.</p>
+  <div id="histList"></div>
+  <div class="btns"><button class="ghost" id="histClose" type="button">Fechar</button></div>
+</div></div>
+
+<div class="footer glass">
+  <div>
+    <small>Total no carrinho</small>
+    <div class="total" id="total">R$ 0,00</div>
+  </div>
+  <div class="left">
+    <small>Saldo restante</small>
+    <strong id="left">—</strong>
+  </div>
+</div>
+
+<script>
+/* ===================== dados ===================== */
+const CATS = ["Mercearia","Bebidas e café","Frios e doces","Limpeza","Papelaria e higiene","Outros"];
+const INITIAL = [
+  ["Açúcar (1 kg)","Mercearia"],["Arroz","Mercearia"],["Macarrão","Mercearia"],["Tapioca","Mercearia"],
+  ["Milho","Mercearia"],["Vinagre","Mercearia"],["Temperos","Mercearia"],
+  ["Suco","Bebidas e café"],["Café","Bebidas e café"],
+  ["Manteiga","Frios e doces"],["Leite condensado","Frios e doces"],["Creme de leite","Frios e doces"],["Gelatina","Frios e doces"],
+  ["Desinfetante Lilo","Limpeza"],["Água sanitária","Limpeza"],["Sabão líquido","Limpeza"],["Casa","Limpeza"],["Desinfetante menor","Limpeza"],
+  ["Papel higiênico","Papelaria e higiene"],["Papel toalha","Papelaria e higiene"]
+];
+const KEY = "lista-compras-v2", CFG_KEY = "lista-compras-sync";
+const DEFAULT_CFG = { token:"", repo:"Vinicius1501/lista-de-compras", branch:"dados", path:"lista.json", name:"" };
+
+const brl = n => (n||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
+const parse = s => { if(!s) return 0; const v = parseFloat(String(s).replace(/\./g,"").replace(",",".")); return isNaN(v)?0:v; };
+const fmtInput = n => n ? n.toFixed(2).replace(".",",") : "";
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const now = () => Date.now();
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+// Itens iniciais têm id fixo (i0, i1…): assim os dois celulares falam do mesmo item.
+const initialItems = at => INITIAL.map(([name,cat],i) => ({id:"i"+i,name,cat,qty:1,price:0,done:false,ord:i,at}));
+const fresh = () => ({ v:2, budget:0, budgetAt:0, items:initialItems(0), deleted:{}, historico:[], histDeleted:{} });
+
+function normalize(s){
+  s = s && typeof s === "object" ? s : fresh();
+  s.v = 2;
+  s.budget = +s.budget || 0; s.budgetAt = +s.budgetAt || 0;
+  s.items = Array.isArray(s.items) ? s.items : [];
+  s.items.forEach((it,i)=>{ it.at = +it.at || 0; it.ord = it.ord ?? i; it.qty = +it.qty || 1; it.price = +it.price || 0; it.done = !!it.done; });
+  s.deleted = s.deleted || {}; s.historico = Array.isArray(s.historico) ? s.historico : []; s.histDeleted = s.histDeleted || {};
+  return s;
+}
+
+let state, pendingRender = false;
+try { state = normalize(JSON.parse(localStorage.getItem(KEY))); if(!localStorage.getItem(KEY)) state = fresh(); }
+catch(e){ state = fresh(); }
+const saveLocal = () => { try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} };
+
+let cfg = { ...DEFAULT_CFG };
+try { cfg = { ...DEFAULT_CFG, ...JSON.parse(localStorage.getItem(CFG_KEY) || "{}") }; } catch(e){}
+const saveCfg = () => { try{ localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); }catch(e){} };
+
+/* Junta duas versões da lista: em cada item vale a alteração mais recente. */
+function merge(a, b){
+  a = normalize(a); b = normalize(b);
+  const deleted = { ...a.deleted };
+  for(const [id,t] of Object.entries(b.deleted)) deleted[id] = Math.max(deleted[id]||0, t);
+  const map = new Map();
+  for(const it of [...a.items, ...b.items]){
+    const cur = map.get(it.id);
+    if(!cur || it.at > cur.at) map.set(it.id, { ...it });
+  }
+  const items = [...map.values()].filter(it => !(deleted[it.id] >= it.at && deleted[it.id] > 0));
+
+  const histDeleted = { ...a.histDeleted };
+  for(const [id,t] of Object.entries(b.histDeleted)) histDeleted[id] = Math.max(histDeleted[id]||0, t);
+  const hmap = new Map();
+  for(const h of [...a.historico, ...b.historico]) if(!hmap.has(h.id)) hmap.set(h.id, h);
+  const historico = [...hmap.values()].filter(h => !histDeleted[h.id]).sort((x,y)=> y.data.localeCompare(x.data));
+
+  const useA = a.budgetAt >= b.budgetAt;
+  return { v:2, budget: useA ? a.budget : b.budget, budgetAt: Math.max(a.budgetAt,b.budgetAt),
+           items, deleted, historico, histDeleted };
+}
+function stable(v){
+  if(Array.isArray(v)) return "[" + v.map(stable).join(",") + "]";
+  if(v && typeof v === "object") return "{" + Object.keys(v).sort().map(k => JSON.stringify(k) + ":" + stable(v[k])).join(",") + "}";
+  return JSON.stringify(v);
+}
+const byId = (x,y) => x.id < y.id ? -1 : x.id > y.id ? 1 : 0;
+const canon = s => stable({ ...s, items:[...s.items].sort(byId), historico:[...s.historico].sort(byId) });
+
+/* ===================== tela ===================== */
+$("newCat").innerHTML = CATS.map(c=>`<option>${c}</option>`).join("");
+$("budget").value = fmtInput(state.budget);
+const touch = it => { it.at = now(); };
+
+function render(){
+  pendingRender = false;
+  const list = $("list");
+  list.innerHTML = "";
+  CATS.forEach(cat=>{
+    const items = state.items.filter(i=>(CATS.includes(i.cat)?i.cat:"Outros")===cat).sort((a,b)=>a.ord-b.ord);
+    if(!items.length) return;
+    const done = items.filter(i=>i.done).length;
+    const sec = document.createElement("section");
+    sec.className = "cat glass";
+    sec.innerHTML = `<h2><span>${cat}</span><span>${done}/${items.length}</span></h2>`;
+    items.forEach(it=>{
+      const row = document.createElement("div");
+      row.className = "item" + (it.done ? " done" : "");
+      row.innerHTML = `
+        <label class="check"><input type="checkbox" ${it.done?"checked":""}><span></span></label>
+        <div><div class="name">${esc(it.name)}</div><div class="sub">${it.price ? brl(it.price*it.qty) : "sem preço"}</div></div>
+        <div class="controls">
+          <input class="qty" inputmode="numeric" value="${it.qty}" aria-label="Quantidade">
+          <input class="price" inputmode="decimal" placeholder="R$" value="${fmtInput(it.price)}" aria-label="Preço unitário">
+          <button class="del" type="button" title="Remover">✕</button>
+        </div>`;
+      const id = it.id, cur = () => state.items.find(x=>x.id===id);
+      const chk = row.querySelector("input[type=checkbox]");
+      chk.onchange = () => { const c = cur(); if(!c) return render(); c.done = chk.checked; touch(c); commit(); };
+      row.querySelector(".name").onclick = () => { const c = cur(); if(!c) return render(); c.done = !c.done; touch(c); commit(); };
+      const q = row.querySelector(".qty"), p = row.querySelector(".price"), sub = row.querySelector(".sub");
+      const upSub = c => sub.textContent = c.price ? brl(c.price*c.qty) : "sem preço";
+      q.oninput = () => { const c = cur(); if(!c) return; c.qty = Math.max(0, parseFloat(q.value.replace(",","."))||0); touch(c); upSub(c); changed(); totals(); };
+      p.oninput = () => { const c = cur(); if(!c) return; c.price = parse(p.value); touch(c); upSub(c); changed(); totals(); };
+      p.onblur = () => { const c = cur(); if(c) p.value = fmtInput(c.price); };
+      q.onblur = () => { const c = cur(); if(c && !c.qty){ c.qty = 1; q.value = 1; touch(c); upSub(c); changed(); totals(); } };
+      row.querySelector(".del").onclick = async () => {
+        if(await ask(`Remover "${it.name}" da lista?`)){
+          state.deleted[id] = now();
+          state.items = state.items.filter(x=>x.id!==id);
+          commit();
+        }
+      };
+      sec.appendChild(row);
+    });
+    list.appendChild(sec);
+  });
+  if(document.activeElement !== $("budget")) $("budget").value = fmtInput(state.budget);
+  totals();
+}
+
+let lastTotal = null;
+function totals(){
+  const cart = state.items.filter(i=>i.done).reduce((s,i)=>s+i.price*i.qty,0);
+  const all = state.items.reduce((s,i)=>s+i.price*i.qty,0);
+  const done = state.items.filter(i=>i.done).length;
+  $("count").textContent = `${done}/${state.items.length} itens no carrinho`;
+  $("sCart").textContent = brl(cart);
+  $("sAll").textContent = brl(all);
+  const t = $("total"); t.textContent = brl(cart);
+  if(lastTotal!==null && lastTotal!==cart){ t.classList.remove("bump"); void t.offsetWidth; t.classList.add("bump"); }
+  lastTotal = cart;
+
+  const b = state.budget, bar = $("bar"), hint = $("hint"), left = $("left"), sLeft = $("sLeft");
+  bar.className = "bar"; hint.className = "hint";
+  if(b > 0){
+    const rest = b - cart, pct = Math.min(100, cart/b*100);
+    bar.querySelector("i").style.width = pct + "%";
+    left.textContent = brl(rest); sLeft.textContent = brl(rest);
+    left.className = sLeft.className = rest < 0 ? "neg" : "pos";
+    if(rest < 0){ bar.classList.add("bad"); hint.classList.add("bad"); hint.textContent = `⚠️ Passou ${brl(-rest)} do saldo!`; }
+    else if(pct >= 85){ bar.classList.add("warn"); hint.classList.add("warn"); hint.textContent = `Atenção: ${pct.toFixed(0)}% do saldo usado.`; }
+    else hint.textContent = `${pct.toFixed(0)}% do saldo usado.`;
+    if(rest >= 0 && all > b) hint.textContent += ` Se levar tudo da lista, faltam ${brl(all-b)}.`;
+  } else {
+    bar.querySelector("i").style.width = "0";
+    left.textContent = sLeft.textContent = "—"; left.className = sLeft.className = "";
+    hint.textContent = "Informe o saldo para acompanhar quanto ainda sobra.";
+  }
+}
+
+function changed(){ saveLocal(); scheduleSync(); }
+function commit(){ changed(); render(); }
+
+/* Não redesenha a lista enquanto alguém está digitando um preço. */
+const editing = () => { const a = document.activeElement; return a && a.tagName === "INPUT" && ($("list").contains(a) || a.id === "budget"); };
+function safeRender(){ if(editing()) pendingRender = true; else render(); }
+document.addEventListener("focusout", () => setTimeout(()=>{ if(pendingRender && !editing()) render(); }, 50));
+
+function ask(msg, yes="Confirmar"){
+  return new Promise(res=>{
+    const m=$("modal"); $("modalMsg").textContent=msg; $("mYes").textContent=yes; m.classList.add("open");
+    const done=v=>{ m.classList.remove("open"); $("mYes").onclick=$("mNo").onclick=m.onclick=null; res(v); };
+    $("mYes").onclick=()=>done(true); $("mNo").onclick=()=>done(false);
+    m.onclick=e=>{ if(e.target===m) done(false); };
+  });
+}
+
+$("budget").oninput = e => { state.budget = parse(e.target.value); state.budgetAt = now(); changed(); totals(); };
+$("budget").onblur = e => { e.target.value = fmtInput(state.budget); };
+
+$("addForm").onsubmit = e => {
+  e.preventDefault();
+  const name = $("newName").value.trim();
+  if(!name) return;
+  const ord = Math.max(0, ...state.items.map(i=>i.ord)) + 1;
+  state.items.push({id:uid(),name,cat:$("newCat").value,qty:1,price:0,done:false,ord,at:now()});
+  $("newName").value = "";
+  commit();
+};
+$("uncheck").onclick = () => { state.items.forEach(i=>{ if(i.done){ i.done=false; touch(i); } }); commit(); };
+$("clearPrices").onclick = async () => {
+  if(await ask("Zerar todos os preços e desmarcar os itens?")){ state.items.forEach(i=>{i.price=0;i.done=false;touch(i)}); commit(); }
+};
+$("reset").onclick = async () => {
+  if(await ask("Voltar para a lista inicial? Itens adicionados e preços serão apagados (o histórico continua).")){
+    const t = now();
+    state.items.forEach(i=>{ state.deleted[i.id] = t; });
+    state.items = initialItems(t + 1);
+    state.items.forEach(i=>{ delete state.deleted[i.id]; });
+    commit();
+  }
+};
+
+/* ===================== histórico ===================== */
+$("finish").onclick = async () => {
+  const picked = state.items.filter(i=>i.done);
+  if(!picked.length){ await ask("Marque os itens que vocês pegaram antes de finalizar.", "Ok"); return; }
+  const total = picked.reduce((s,i)=>s+i.price*i.qty,0);
+  if(!(await ask(`Finalizar a compra de ${picked.length} itens (${brl(total)})? Ela vai para o histórico e os itens são desmarcados. Os preços ficam guardados para a próxima.`, "Finalizar"))) return;
+  state.historico.unshift({
+    id: uid(), data: new Date().toISOString(), por: cfg.name || "", total, saldo: state.budget,
+    itens: picked.map(i=>({ nome:i.name, qtd:i.qty, preco:i.price }))
+  });
+  picked.forEach(i=>{ i.done=false; touch(i); });
+  commit();
+  openHist();
+};
+function openHist(){
+  const box = $("histList");
+  if(!state.historico.length){ box.innerHTML = `<div class="hist-empty">Nenhuma compra finalizada ainda.</div>`; }
+  else box.innerHTML = state.historico.map(h=>{
+    const d = new Date(h.data);
+    const quando = d.toLocaleDateString("pt-BR",{day:"2-digit",month:"short",year:"numeric"}) + " · " + d.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+    return `<div class="hist" data-id="${h.id}">
+      <div class="hist-top"><div><b>${brl(h.total)}</b><br><small>${quando}${h.por?" · "+esc(h.por):""}</small></div><small>${h.itens.length} itens ▾</small></div>
+      <ul>${h.itens.map(i=>`<li><span>${i.qtd>1?i.qtd+"× ":""}${esc(i.nome)}</span><span>${i.preco?brl(i.preco*i.qtd):"—"}</span></li>`).join("")}</ul>
+      <button class="ghost hdel" type="button">Apagar do histórico</button>
+    </div>`;
+  }).join("");
+  box.querySelectorAll(".hist").forEach(el=>{
+    el.querySelector(".hist-top").onclick = () => el.classList.toggle("open");
+    el.querySelector(".hdel").onclick = async () => {
+      $("histModal").classList.remove("open");
+      if(await ask("Apagar esta compra do histórico nos dois celulares?", "Apagar")){
+        const id = el.dataset.id;
+        state.histDeleted[id] = now();
+        state.historico = state.historico.filter(h=>h.id!==id);
+        commit();
+      }
+      openHist();
+    };
+  });
+  $("histModal").classList.add("open");
+}
+$("openHist").onclick = openHist;
+$("histClose").onclick = () => $("histModal").classList.remove("open");
+$("histModal").onclick = e => { if(e.target === $("histModal")) $("histModal").classList.remove("open"); };
+
+/* ===================== sincronização (GitHub) ===================== */
+let sha = null, etag = null, syncing = false, again = false, syncTimer = null, lastOk = null, dirty = false, lastErr = null;
+
+function setPill(kind, text){
+  const p = $("syncPill"); p.className = "pill " + kind; p.querySelector("span").textContent = text;
+}
+function pillIdle(){
+  if(!cfg.token) setPill("", "Só neste celular");
+  else if(!navigator.onLine) setPill("off", "Sem internet");
+  else if(lastOk) setPill("ok", "Sincronizado " + lastOk.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"}));
+}
+
+const b64enc = str => { const bytes = new TextEncoder().encode(str); let bin = ""; for(let i=0;i<bytes.length;i+=0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i,i+0x8000)); return btoa(bin); };
+const b64dec = b64 => { const bin = atob(b64.replace(/\s/g,"")); const bytes = new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i); return new TextDecoder().decode(bytes); };
+
+class SyncError extends Error { constructor(msg, status){ super(msg); this.status = status; } }
+
+async function gh(method, path, body, extra = {}){
+  const res = await fetch("https://api.github.com" + path, {
+    method, cache: "no-store",
+    headers: { "Authorization": "Bearer " + cfg.token.trim(), "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28", ...(body ? {"Content-Type":"application/json"} : {}), ...extra },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return res;
+}
+const filePath = () => `/repos/${cfg.repo.trim()}/contents/${cfg.path.trim().split("/").map(encodeURIComponent).join("/")}`;
+
+/* Lê o lista.json do GitHub. Retorna: objeto | null (não existe ainda) | undefined (sem mudança). */
+async function pull(){
+  const res = await gh("GET", filePath() + "?ref=" + encodeURIComponent(cfg.branch.trim()), null, etag ? {"If-None-Match": etag} : {});
+  if(res.status === 304) return undefined;
+  if(res.status === 404){
+    const r = await gh("GET", `/repos/${cfg.repo.trim()}`);
+    if(r.status !== 200) throw new SyncError("Repositório não encontrado ou sem permissão no token.", r.status);
+    sha = null; etag = null; return null;
+  }
+  if(res.status === 401) throw new SyncError("Token inválido ou vencido.", 401);
+  if(res.status === 403) throw new SyncError("O token não tem permissão de leitura/escrita neste repositório.", 403);
+  if(!res.ok) throw new SyncError("GitHub respondeu " + res.status, res.status);
+  const j = await res.json();
+  sha = j.sha; etag = res.headers.get("ETag");
+  return normalize(JSON.parse(b64dec(j.content)));
+}
+
+async function push(){
+  const body = {
+    message: `${cfg.name || "Celular"}: lista atualizada`,
+    content: b64enc(JSON.stringify(state, null, 2)),
+    branch: cfg.branch.trim(),
+    ...(sha ? { sha } : {})
+  };
+  const res = await gh("PUT", filePath(), body);
+  if(res.status === 409 || res.status === 422) return false;   // versão desatualizada: lê de novo e junta
+  if(res.status === 404) throw new SyncError(`Branch "${cfg.branch}" não existe no repositório.`, 404);
+  if(res.status === 401) throw new SyncError("Token inválido ou vencido.", 401);
+  if(res.status === 403) throw new SyncError("O token não tem permissão de escrita (Contents: Read and write).", 403);
+  if(!res.ok) throw new SyncError("GitHub respondeu " + res.status, res.status);
+  const j = await res.json();
+  sha = j.content.sha; etag = null;
+  return true;
+}
+
+async function syncNow(){
+  if(!cfg.token) { pillIdle(); return; }
+  if(syncing){ again = true; return; }
+  if(!navigator.onLine){ pillIdle(); return; }
+  syncing = true; setPill("busy", "Sincronizando…");
+  try{
+    let ok = false;
+    for(let tentativa = 0; tentativa < 4; tentativa++){
+      const remote = await pull();                        // objeto | null (não existe) | undefined (sem mudança)
+      const before = canon(state);
+      if(remote) state = merge(state, remote);
+      if(canon(state) !== before){ saveLocal(); safeRender(); }
+      const precisaEnviar = remote === null ? true : remote === undefined ? dirty : canon(state) !== canon(remote);
+      dirty = false;
+      if(!precisaEnviar){ ok = true; break; }
+      if(await push()){ ok = true; break; }
+      etag = null; dirty = true;                          // alguém salvou antes: lê de novo e junta
+    }
+    if(!ok) throw new SyncError(`Não consegui salvar no GitHub. Confira se a branch "${cfg.branch}" existe.`, 0);
+    lastErr = null;
+    lastOk = new Date(); pillIdle();
+  }catch(e){
+    if(e instanceof SyncError) setPill("err", e.status === 401 ? "Token inválido" : "Erro ao sincronizar");
+    else setPill("off", "Sem conexão");
+    console.warn(e);
+    lastErr = e;
+  }finally{
+    syncing = false;
+    if(again){ again = false; scheduleSync(300); }
+  }
+}
+function scheduleSync(ms = 1200){
+  if(!cfg.token) return;
+  dirty = true;
+  clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms);
+}
+
+// busca alterações do outro celular a cada 10 s com o app aberto
+setInterval(()=>{ if(cfg.token && document.visibilityState === "visible" && !syncing && !editing()) syncNow(); }, 10000);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState === "visible") syncNow(); });
+window.addEventListener("online", ()=> syncNow());
+window.addEventListener("offline", pillIdle);
+
+/* ---- janela de configuração ---- */
+function openCfg(){
+  $("cfgName").value = cfg.name; $("cfgToken").value = cfg.token; $("cfgRepo").value = cfg.repo;
+  $("cfgBranch").value = cfg.branch; $("cfgPath").value = cfg.path;
+  const m = $("cfgMsg");
+  if(lastErr && cfg.token){ m.className = "msg err"; m.textContent = lastErr.message || "Sem conexão com o GitHub."; }
+  else { m.className = "msg"; m.textContent = cfg.token ? "Conectado." : ""; }
+  $("cfgModal").classList.add("open");
+}
+$("openCfg").onclick = openCfg;
+$("syncPill").onclick = () => { if(cfg.token) syncNow(); openCfg(); };
+$("cfgClose").onclick = () => $("cfgModal").classList.remove("open");
+$("cfgOff").onclick = () => {
+  cfg.token = ""; saveCfg(); sha = etag = null; lastOk = null; lastErr = null; pillIdle();
+  $("cfgMsg").className = "msg"; $("cfgMsg").textContent = "Desconectado. A lista continua salva neste celular.";
+};
+$("cfgSave").onclick = async () => {
+  cfg = { name:$("cfgName").value.trim(), token:$("cfgToken").value.trim(), repo:$("cfgRepo").value.trim() || DEFAULT_CFG.repo,
+          branch:$("cfgBranch").value.trim() || DEFAULT_CFG.branch, path:$("cfgPath").value.trim() || DEFAULT_CFG.path };
+  saveCfg(); sha = etag = null; lastErr = null; lastOk = null;
+  const m = $("cfgMsg");
+  if(!cfg.token){ m.className = "msg err"; m.textContent = "Cole o token do GitHub."; return; }
+  m.className = "msg"; m.textContent = "Conectando…";
+  dirty = true;
+  await syncNow();
+  if(lastErr && !lastOk){ m.className = "msg err"; m.textContent = lastErr.message || "Sem conexão com o GitHub."; }
+  else { m.className = "msg ok"; m.textContent = "✓ Conectado! A lista agora é a mesma nos celulares que usarem este token."; setTimeout(()=> $("cfgModal").classList.remove("open"), 1400); }
+};
+
+render();
+pillIdle();
+syncNow();
+</script>
+</body>
+</html>

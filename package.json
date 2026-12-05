@@ -1,0 +1,21 @@
+{
+  "name": "lista-de-compras",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lista de compras com total, saldo e sincronização entre dois celulares via GitHub (APK Capacitor)",
+  "scripts": {
+    "android:add": "npx cap add android",
+    "android:icons": "npx capacitor-assets generate --android --iconBackgroundColor \"#0b1020\" --iconBackgroundColorDark \"#0b1020\" --splashBackgroundColor \"#0b1020\" --splashBackgroundColorDark \"#0b1020\"",
+    "android:sync": "npx cap sync android",
+    "android:open": "npx cap open android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/status-bar": "^7.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.0.0"
+  }
+}
