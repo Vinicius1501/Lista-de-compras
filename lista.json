@@ -1,0 +1,210 @@
+{
+  "v": 2,
+  "budget": 0,
+  "budgetAt": 0,
+  "items": [
+    {
+      "id": "i0",
+      "name": "Açúcar (1 kg)",
+      "cat": "Mercearia",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 0,
+      "at": 0
+    },
+    {
+      "id": "i1",
+      "name": "Arroz",
+      "cat": "Mercearia",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 1,
+      "at": 0
+    },
+    {
+      "id": "i2",
+      "name": "Macarrão",
+      "cat": "Mercearia",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 2,
+      "at": 0
+    },
+    {
+      "id": "i3",
+      "name": "Tapioca",
+      "cat": "Mercearia",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 3,
+      "at": 0
+    },
+    {
+      "id": "i4",
+      "name": "Milho",
+      "cat": "Mercearia",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 4,
+      "at": 0
+    },
+    {
+      "id": "i5",
+      "name": "Vinagre",
+      "cat": "Mercearia",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 5,
+      "at": 0
+    },
+    {
+      "id": "i6",
+      "name": "Temperos",
+      "cat": "Mercearia",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 6,
+      "at": 0
+    },
+    {
+      "id": "i7",
+      "name": "Suco",
+      "cat": "Bebidas e café",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 7,
+      "at": 0
+    },
+    {
+      "id": "i8",
+      "name": "Café",
+      "cat": "Bebidas e café",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 8,
+      "at": 0
+    },
+    {
+      "id": "i9",
+      "name": "Manteiga",
+      "cat": "Frios e doces",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 9,
+      "at": 0
+    },
+    {
+      "id": "i10",
+      "name": "Leite condensado",
+      "cat": "Frios e doces",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 10,
+      "at": 0
+    },
+    {
+      "id": "i11",
+      "name": "Creme de leite",
+      "cat": "Frios e doces",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 11,
+      "at": 0
+    },
+    {
+      "id": "i12",
+      "name": "Gelatina",
+      "cat": "Frios e doces",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 12,
+      "at": 0
+    },
+    {
+      "id": "i13",
+      "name": "Desinfetante Lilo",
+      "cat": "Limpeza",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 13,
+      "at": 0
+    },
+    {
+      "id": "i14",
+      "name": "Água sanitária",
+      "cat": "Limpeza",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 14,
+      "at": 0
+    },
+    {
+      "id": "i15",
+      "name": "Sabão líquido",
+      "cat": "Limpeza",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 15,
+      "at": 0
+    },
+    {
+      "id": "i16",
+      "name": "Casa",
+      "cat": "Limpeza",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 16,
+      "at": 0
+    },
+    {
+      "id": "i17",
+      "name": "Desinfetante menor",
+      "cat": "Limpeza",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 17,
+      "at": 0
+    },
+    {
+      "id": "i18",
+      "name": "Papel higiênico",
+      "cat": "Papelaria e higiene",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 18,
+      "at": 0
+    },
+    {
+      "id": "i19",
+      "name": "Papel toalha",
+      "cat": "Papelaria e higiene",
+      "qty": 1,
+      "price": 0,
+      "done": false,
+      "ord": 19,
+      "at": 0
+    }
+  ],
+  "deleted": {},
+  "historico": [],
+  "histDeleted": {}
+}
